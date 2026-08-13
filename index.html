@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CareerPulse AI - Modern Resume & Job Match Agent</title>
+  <meta name="description" content="AI-powered Resume Analysis, Target Job Role Fit Evaluator, and Job Description Matcher using OpenRouter API.">
+
+  <!-- Google Fonts: Inter & Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- PDF.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+
+  <style>
+    /* ==========================================================================
+       CSS DESIGN SYSTEM & THEME TOKENS
+       ========================================================================== */
+    :root[data-theme="dark"] {
+      --bg-base: #0b0f19;
+      --bg-surface: #111827;
+      --bg-card: rgba(17, 24, 39, 0.75);
+      --bg-card-hover: rgba(31, 41, 55, 0.85);
+      --border-color: rgba(255, 255, 255, 0.1);
+      --text-main: #f9fafb;
+      --text-muted: #9ca3af;
+      --text-dim: #6b7280;
+      
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --primary-glow: rgba(99, 102, 241, 0.25);
+      
+      --accent: #06b6d4;
+      --accent-glow: rgba(6, 182, 212, 0.2);
+      
+      --emerald: #10b981;
+      --emerald-glow: rgba(16, 185, 129, 0.2);
+      
+      --amber: #f59e0b;
+      --amber-glow: rgba(245, 158, 11, 0.2);
+      
+      --crimson: #ef4444;
+      --crimson-glow: rgba(239, 68, 68, 0.2);
+      
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.4);
+      --shadow-md: 0 4px 14px rgba(0,0,0,0.5);
+      --shadow-lg: 0 10px 30px rgba(0,0,0,0.6);
+      --glass-backdrop: blur(12px);
+    }
+
+    :root[data-theme="light"] {
+      --bg-base: #f3f4f6;
+      --bg-surface: #ffffff;
+      --bg-card: rgba(255, 255, 255, 0.85);
+      --bg-card-hover: #ffffff;
+      --border-color: rgba(0, 0, 0, 0.08);
+      --text-main: #111827;
+      --text-muted: #4b5563;
+      --text-dim: #9ca3af;
+      
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-glow: rgba(79, 70, 229, 0.15);
+      
+      --accent: #0891b2;
+      --accent-glow: rgba(8, 145, 178, 0.15);
+      
+      --emerald: #059669;
+      --emerald-glow: rgba(5, 150, 105, 0.15);
+      
+      --amber: #d97706;
+      --amber-glow: rgba(217, 119, 6, 0.15);
+      
+      --crimson: #dc2626;
+      --crimson-glow: rgba(220, 38, 38, 0.15);
+      
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.05);
+      --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+      --shadow-lg: 0 10px 25px rgba(0,0,0,0.1);
+      --glass-backdrop: blur(10px);
+    }
+
+    /* Base Reset */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4, h5, h6 {
+      font-family: 'Outfit', sans-serif;
+      letter-spacing: -0.02em;
+    }
+
+    a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    /* Container */
+    .app-container {
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.5rem 1.5rem 4rem 1.5rem;
+      flex: 1;
+    }
+
+    /* ==========================================================================
+       HEADER & NAVBAR
+       ========================================================================== */
+    .navbar {
+      background-color: var(--bg-card);
+      backdrop-filter: var(--glass-backdrop);
+      border-bottom: 1px solid var(--border-color);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .navbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 1.35rem;
+      font-weight: 800;
+      font-family: 'Outfit', sans-serif;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 1.2rem;
+      box-shadow: 0 4px 12px var(--primary-glow);
+    }
+
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .resume-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      padding: 0.4rem 0.85rem;
+      border-radius: 50px;
+      font-size: 0.825rem;
+      color: var(--text-muted);
+    }
+
+    .resume-badge.loaded {
+      border-color: var(--emerald);
+      color: var(--text-main);
+    }
+
+    .demo-tag {
+      background: var(--primary);
+      color: white;
+      font-weight: 700;
+      font-size: 0.65rem;
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.6rem 1.2rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), #4338ca);
+      color: white;
+      box-shadow: 0 4px 14px var(--primary-glow);
+    }
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px var(--primary-glow);
+    }
+
+    .btn-secondary {
+      background: var(--bg-surface);
+      border-color: var(--border-color);
+      color: var(--text-main);
+    }
+    .btn-secondary:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--primary);
+    }
+
+    .btn-accent {
+      background: linear-gradient(135deg, var(--accent), #0284c7);
+      color: white;
+      box-shadow: 0 4px 14px var(--accent-glow);
+    }
+    .btn-accent:hover {
+      transform: translateY(-1px);
+    }
+
+    .btn-sm {
+      padding: 0.35rem 0.75rem;
+      font-size: 0.8rem;
+    }
+
+    /* ==========================================================================
+       HERO & UPLOAD SECTION
+       ========================================================================== */
+    .hero-card {
+      background: var(--bg-card);
+      backdrop-filter: var(--glass-backdrop);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 2rem;
+      margin-bottom: 2rem;
+      box-shadow: var(--shadow-md);
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border-color);
+      border-radius: 12px;
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.02);
+      transition: all 0.25s ease;
+      position: relative;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--primary);
+      background: var(--primary-glow);
+    }
+
+    .dropzone-icon {
+      font-size: 2.5rem;
+      margin-bottom: 0.75rem;
+      display: inline-block;
+    }
+
+    .dropzone h3 {
+      font-size: 1.2rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .dropzone p {
+      color: var(--text-muted);
+      font-size: 0.875rem;
+    }
+
+    /* ==========================================================================
+       TAB NAVIGATION
+       ========================================================================== */
+    .tab-navigation {
+      display: flex;
+      gap: 0.5rem;
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 2rem;
+      overflow-x: auto;
+      padding-bottom: 0.25rem;
+    }
+
+    .tab-nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 0.75rem 1.25rem;
+      border-radius: 8px 8px 0 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      white-space: nowrap;
+      position: relative;
+    }
+
+    .tab-nav-btn:hover {
+      color: var(--text-main);
+    }
+
+    .tab-nav-btn.active {
+      color: var(--primary);
+      background: var(--bg-card);
+    }
+
+    .tab-nav-btn.active::after {
+      content: '';
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      border-radius: 3px 3px 0 0;
+    }
+
+    .tab-content-section {
+      display: none;
+    }
+
+    .tab-content-section.active {
+      display: block;
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==========================================================================
+       CARDS & DASHBOARD GRID
+       ========================================================================== */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 1.5rem;
+    }
+
+    .col-12 { grid-column: span 12; }
+    .col-8 { grid-column: span 8; }
+    .col-6 { grid-column: span 6; }
+    .col-4 { grid-column: span 4; }
+
+    @media (max-width: 992px) {
+      .col-8, .col-6, .col-4 { grid-column: span 12; }
+    }
+
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: var(--glass-backdrop);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 1.5rem;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.25rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .card-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* Circular SVG Gauge Score */
+    .score-circle-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem 0;
+    }
+
+    .score-circle-svg {
+      width: 140px;
+      height: 140px;
+      transform: rotate(-90deg);
+    }
+
+    .score-circle-bg {
+      fill: none;
+      stroke: var(--border-color);
+      stroke-width: 10;
+    }
+
+    .score-circle-progress {
+      fill: none;
+      stroke: var(--emerald);
+      stroke-width: 10;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 1s ease-in-out, stroke 0.3s ease;
+    }
+
+    .score-circle-text {
+      font-size: 1.8rem;
+      font-weight: 800;
+      font-family: 'Outfit', sans-serif;
+      margin-top: 0.5rem;
+    }
+
+    /* Progress Bars */
+    .progress-group {
+      margin-bottom: 1rem;
+    }
+
+    .progress-label-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.875rem;
+      font-weight: 600;
+      margin-bottom: 0.35rem;
+    }
+
+    .progress-track {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      height: 10px;
+      border-radius: 50px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      width: 0%;
+      border-radius: 50px;
+      transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Badges & Tags */
+    .badge-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.3rem 0.65rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .badge-primary { background: var(--primary-glow); color: var(--primary); border-color: rgba(99, 102, 241, 0.3); }
+    .badge-accent { background: var(--accent-glow); color: var(--accent); border-color: rgba(6, 182, 212, 0.3); }
+    .badge-success { background: var(--emerald-glow); color: var(--emerald); border-color: rgba(16, 185, 129, 0.3); }
+    .badge-warning { background: var(--amber-glow); color: var(--amber); border-color: rgba(245, 158, 11, 0.3); }
+    .badge-danger { background: var(--crimson-glow); color: var(--crimson); border-color: rgba(239, 68, 68, 0.3); }
+
+    /* Custom Lists */
+    .custom-list {
+      list-style: none;
+      padding: 0;
+    }
+
+    .custom-list li {
+      position: relative;
+      padding-left: 1.25rem;
+      margin-bottom: 0.6rem;
+      font-size: 0.9rem;
+    }
+
+    .custom-list li::before {
+      content: '•';
+      color: var(--primary);
+      font-weight: bold;
+      font-size: 1.2rem;
+      position: absolute;
+      left: 0;
+      top: -2px;
+    }
+
+    /* Suitable Role Cards Grid */
+    .roles-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .role-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+
+    .role-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.75rem;
+    }
+
+    .badge-score {
+      font-weight: 700;
+      padding: 0.25rem 0.5rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+    }
+    .score-high { background: var(--emerald-glow); color: var(--emerald); }
+    .score-medium { background: var(--amber-glow); color: var(--amber); }
+    .score-low { background: var(--crimson-glow); color: var(--crimson); }
+
+    .role-why {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      margin-bottom: 0.85rem;
+    }
+
+    /* Target Role & JD Inputs */
+    .input-group {
+      margin-bottom: 1.25rem;
+    }
+
+    .input-label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+
+    .form-control {
+      width: 100%;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      color: var(--text-main);
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    .form-control:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-glow);
+    }
+
+    textarea.form-control {
+      resize: vertical;
+      min-height: 140px;
+    }
+
+    .role-chips {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-top: 0.5rem;
+    }
+
+    .role-chip {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 50px;
+      padding: 0.25rem 0.75rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+      color: var(--text-muted);
+    }
+
+    .role-chip:hover {
+      border-color: var(--primary);
+      color: var(--text-main);
+    }
+
+    /* Roadmap Timeline */
+    .roadmap-timeline {
+      position: relative;
+      padding-left: 1.5rem;
+      margin-top: 1rem;
+    }
+
+    .roadmap-timeline::before {
+      content: '';
+      position: absolute;
+      left: 14px;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--border-color);
+    }
+
+    .roadmap-step {
+      position: relative;
+      margin-bottom: 1.5rem;
+    }
+
+    .roadmap-marker {
+      position: absolute;
+      left: -1.5rem;
+      top: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: white;
+      font-weight: bold;
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 3px solid var(--bg-base);
+    }
+
+    .roadmap-content {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      padding: 1rem;
+      border-radius: 10px;
+    }
+
+    .roadmap-content h4 {
+      font-size: 1rem;
+      margin-bottom: 0.4rem;
+      color: var(--primary);
+    }
+
+    /* Rewrites Before/After */
+    .rewrite-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .rewrite-before {
+      border-left: 3px solid var(--crimson);
+      padding-left: 0.75rem;
+      margin-bottom: 0.75rem;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+    }
+
+    .rewrite-after {
+      border-left: 3px solid var(--emerald);
+      padding-left: 0.75rem;
+      font-size: 0.9rem;
+      color: var(--text-main);
+    }
+
+    .rewrite-card .label {
+      font-weight: 700;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      display: block;
+      margin-bottom: 0.2rem;
+    }
+
+    /* Partial Matches List */
+    .partial-match-item {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 0.85rem;
+      margin-bottom: 0.75rem;
+      font-size: 0.875rem;
+    }
+
+    .partial-match-item .candidate-rel {
+      color: var(--accent);
+      margin-top: 0.25rem;
+    }
+
+    /* ==========================================================================
+       MODALS & OVERLAYS
+       ========================================================================== */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 1rem;
+    }
+
+    .modal-content {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 550px;
+      padding: 2rem;
+      box-shadow: var(--shadow-lg);
+      position: relative;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .close-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.5rem;
+      cursor: pointer;
+    }
+
+    /* Loading Overlay */
+    .loading-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(11, 15, 25, 0.85);
+      backdrop-filter: blur(8px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+    }
+
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border: 4px solid var(--border-color);
+      border-top-color: var(--primary);
+      border-right-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-bottom: 1.5rem;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Toast Container */
+    .toast-container {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      z-index: 3000;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .toast {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      padding: 0.85rem 1.25rem;
+      border-radius: 10px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.9rem;
+      min-width: 280px;
+      max-width: 400px;
+      animation: slideUp 0.3s ease;
+    }
+
+    .toast-success { border-left: 4px solid var(--emerald); }
+    .toast-error { border-left: 4px solid var(--crimson); }
+    .toast-info { border-left: 4px solid var(--accent); }
+
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .toast.fade-out {
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.4s ease;
+    }
+
+    .text-muted { color: var(--text-muted); }
+    .mt-2 { margin-top: 0.5rem; }
+    .mt-3 { margin-top: 1rem; }
+    .mb-3 { margin-bottom: 1rem; }
+    .empty-msg { color: var(--text-muted); font-size: 0.875rem; font-style: italic; }
+  </style>
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <div class="brand">
+        <div class="brand-icon">⚡</div>
+        <span>CareerPulse AI</span>
+      </div>
+
+      <div class="nav-controls">
+        <div id="activeResumeBadge" class="resume-badge">
+          ⚠️ No Resume Uploaded
+        </div>
+
+        <button id="viewTextBtn" class="btn btn-secondary btn-sm" style="display: none;">
+          👁️ Extracted Text
+        </button>
+
+        <button id="demoBtn" class="btn btn-accent btn-sm">
+          🚀 Try Demo
+        </button>
+
+        <button id="settingsBtn" class="btn btn-secondary btn-sm">
+          ⚙️ Settings
+        </button>
+
+        <button id="themeToggleBtn" class="btn btn-secondary btn-sm">
+          ☀️ Light Mode
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN APP CONTAINER -->
+  <div class="app-container">
+    
+    <!-- RESUME UPLOAD HERO -->
+    <div class="hero-card">
+      <div class="dropzone" id="pdfDropzone">
+        <div class="dropzone-icon">📄</div>
+        <h3>Upload PDF Resume for AI Analysis</h3>
+        <p>Drag and drop your PDF resume here, or click to browse files</p>
+        <input type="file" id="resumeFileInput" accept=".pdf,.txt" style="display: none;">
+      </div>
+    </div>
+
+    <!-- MAIN NAVIGATION TABS -->
+    <div class="tab-navigation">
+      <button class="tab-nav-btn active" data-tab="analysis">
+        📊 Resume Analysis
+      </button>
+      <button class="tab-nav-btn" data-tab="target-role">
+        🎯 Target Job Role
+      </button>
+      <button class="tab-nav-btn" data-tab="jd-match">
+        🔍 Job Description Matcher
+      </button>
+      <button class="tab-nav-btn" data-tab="improvements">
+        ✨ Resume Improvements
+      </button>
+    </div>
+
+    <!-- ==========================================================================
+       SECTION 1: RESUME ANALYSIS TAB
+       ========================================================================== -->
+    <div id="tab-analysis" class="tab-content-section active">
+      <div class="dashboard-grid">
+        
+        <!-- Score Card -->
+        <div class="card col-4">
+          <div class="card-header">
+            <h3 class="card-title">📈 Overall Strength</h3>
+          </div>
+          <div class="score-circle-wrapper">
+            <svg class="score-circle-svg" id="overallScoreGauge" viewBox="0 0 100 100">
+              <circle class="score-circle-bg" cx="50" cy="50" r="40"></circle>
+              <circle class="score-circle-progress" cx="50" cy="50" r="40"></circle>
+            </svg>
+            <div class="score-circle-text" id="overallScoreText">0/100</div>
+          </div>
+          <p class="text-muted text-center" style="font-size: 0.85rem; text-align: center;">
+            AI evaluation based on technical depth, achievements, and formatting.
+          </p>
+        </div>
+
+        <!-- Skills Overview -->
+        <div class="card col-8">
+          <div class="card-header">
+            <h3 class="card-title">🛠️ Extracted Skills Matrix</h3>
+          </div>
+          <div style="margin-bottom: 1.25rem;">
+            <p style="font-weight: 600; font-size: 0.9rem; margin-bottom: 0.5rem;">Technical Skills:</p>
+            <div id="techSkillsContainer" class="badge-list">
+              <span class="text-muted">Upload a resume to extract technical skills</span>
+            </div>
+          </div>
+          <div>
+            <p style="font-weight: 600; font-size: 0.9rem; margin-bottom: 0.5rem;">Soft Skills & Attributes:</p>
+            <div id="softSkillsContainer" class="badge-list">
+              <span class="text-muted">Upload a resume to extract soft skills</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recommended Job Roles -->
+        <div class="card col-12">
+          <div class="card-header">
+            <h3 class="card-title">💼 Suitable Job Roles</h3>
+          </div>
+          <div id="suitableRolesContainer" class="roles-grid">
+            <p class="empty-msg">Upload your resume to receive AI-powered role recommendations.</p>
+          </div>
+        </div>
+
+        <!-- Strongest Areas -->
+        <div class="card col-6">
+          <div class="card-header">
+            <h3 class="card-title">⭐ Strongest Technical Areas</h3>
+          </div>
+          <ul id="strongestAreasList" class="custom-list">
+            <li class="text-muted">Upload resume to view your core strengths</li>
+          </ul>
+        </div>
+
+        <!-- Achievements -->
+        <div class="card col-6">
+          <div class="card-header">
+            <h3 class="card-title">🏆 Measurable Achievements</h3>
+          </div>
+          <ul id="achievementsList" class="custom-list">
+            <li class="text-muted">Upload resume to view extracted achievements</li>
+          </ul>
+        </div>
+
+        <!-- Work Experience -->
+        <div class="card col-6">
+          <div class="card-header">
+            <h3 class="card-title">💼 Experience Breakdown</h3>
+          </div>
+          <ul id="experienceList" class="custom-list">
+            <li class="text-muted">Experience details will appear here</li>
+          </ul>
+        </div>
+
+        <!-- Education & Certifications -->
+        <div class="card col-6">
+          <div class="card-header">
+            <h3 class="card-title">🎓 Education & Certifications</h3>
+          </div>
+          <p style="font-weight: 600; font-size: 0.9rem; margin-bottom: 0.4rem;">Education:</p>
+          <ul id="educationList" class="custom-list mb-3">
+            <li class="text-muted">Education details</li>
+          </ul>
+          <p style="font-weight: 600; font-size: 0.9rem; margin-bottom: 0.4rem;">Certifications:</p>
+          <ul id="certificationsList" class="custom-list">
+            <li class="text-muted">Certifications</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ==========================================================================
+       SECTION 2: TARGET JOB ROLE TAB
+       ========================================================================== -->
+    <div id="tab-target-role" class="tab-content-section">
+      <div class="card mb-3">
+        <div class="card-header">
+          <h3 class="card-title">🎯 Analyze Resume for a Target Role</h3>
+        </div>
+        <div class="input-group">
+          <label class="input-label" for="targetRoleInput">Enter your target job role:</label>
+          <input type="text" id="targetRoleInput" class="form-control" placeholder="e.g. AI Engineer, Senior Frontend Developer, Data Scientist">
+          <div class="role-chips">
+            <span class="role-chip" data-role="AI Engineer">AI Engineer</span>
+            <span class="role-chip" data-role="Senior Frontend Engineer">Senior Frontend Engineer</span>
+            <span class="role-chip" data-role="Full-Stack Developer">Full-Stack Developer</span>
+            <span class="role-chip" data-role="DevOps & Cloud Engineer">DevOps & Cloud Engineer</span>
+            <span class="role-chip" data-role="Data Scientist">Data Scientist</span>
+          </div>
+        </div>
+        <button id="targetRoleAnalyzeBtn" class="btn btn-primary">
+          🔍 Analyze Fit for Target Role
+        </button>
+      </div>
+
+      <div id="targetRoleResultsCard" style="display: none;">
+        <div class="dashboard-grid">
+          
+          <!-- Fit Gauge -->
+          <div class="card col-4">
+            <div class="card-header">
+              <h3 class="card-title">🎯 Role Fit Score</h3>
+            </div>
+            <div class="score-circle-wrapper">
+              <svg class="score-circle-svg" id="targetFitGauge" viewBox="0 0 100 100">
+                <circle class="score-circle-bg" cx="50" cy="50" r="40"></circle>
+                <circle class="score-circle-progress" cx="50" cy="50" r="40"></circle>
+              </svg>
+              <div class="score-circle-text" id="targetFitScoreText">0/100</div>
+            </div>
+            <p style="text-align: center; font-weight: 600;" id="targetRoleTitleDisplay">Target Role</p>
+          </div>
+
+          <!-- Possessed vs Missing Skills -->
+          <div class="card col-8">
+            <div class="card-header">
+              <h3 class="card-title">⚖️ Skill Gap Analysis</h3>
+            </div>
+            <div style="margin-bottom: 1.25rem;">
+              <p style="font-weight: 600; font-size: 0.9rem; margin-bottom: 0.5rem;">Skills You Already Have:</p>
+              <div id="targetPossessedSkills" class="badge-list"></div>
+            </div>
+            <div>
+              <p style="font-weight: 600; font-size: 0.9rem; margin-bottom: 0.5rem;">Skills You Need to Learn:</p>
+              <div id="targetSkillsToLearn" class="badge-list"></div>
+            </div>
+          </div>
+
+          <!-- High Priority Skill Gaps -->
+          <div class="card col-6">
+            <div class="card-header">
+              <h3 class="card-title">🚨 High-Priority Skill Gaps</h3>
+            </div>
+            <div id="highPriorityGapsContainer"></div>
+          </div>
+
+          <!-- Recommended Roadmap -->
+          <div class="card col-6">
+            <div class="card-header">
+              <h3 class="card-title">🗺️ Recommended Learning Roadmap</h3>
+            </div>
+            <div id="roadmapContainer" class="roadmap-timeline"></div>
+          </div>
+
+          <!-- Resume Modifications -->
+          <div class="card col-12">
+            <div class="card-header">
+              <h3 class="card-title">✏️ Recommended Resume Changes for this Role</h3>
+            </div>
+            <ul id="resumeChangesList" class="custom-list"></ul>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ==========================================================================
+       SECTION 3: JOB DESCRIPTION MATCHER TAB
+       ========================================================================== -->
+    <div id="tab-jd-match" class="tab-content-section">
+      <div class="card mb-3">
+        <div class="card-header">
+          <h3 class="card-title">🔍 Semantic Job Description Matcher</h3>
+          <button class="btn btn-secondary btn-sm demo-jd-btn">📋 Load Sample JD</button>
+        </div>
+        <div class="input-group">
+          <label class="input-label" for="jdTextArea">Paste Job Description:</label>
+          <textarea id="jdTextArea" class="form-control" placeholder="Paste the full job description text here..."></textarea>
+        </div>
+        <button id="jdMatchBtn" class="btn btn-primary">
+          ⚡ Compare Resume with JD
+        </button>
+      </div>
+
+      <div id="jdMatchResultsCard" style="display: none;">
+        <div class="dashboard-grid">
+          
+          <!-- Overall Match Gauge -->
+          <div class="card col-4">
+            <div class="card-header">
+              <h3 class="card-title">📊 Overall Match Score</h3>
+            </div>
+            <div class="score-circle-wrapper">
+              <svg class="score-circle-svg" id="jdMatchGauge" viewBox="0 0 100 100">
+                <circle class="score-circle-bg" cx="50" cy="50" r="40"></circle>
+                <circle class="score-circle-progress" cx="50" cy="50" r="40"></circle>
+              </svg>
+              <div class="score-circle-text" id="jdMatchScoreText">0/100</div>
+            </div>
+          </div>
+
+          <!-- Detailed Breakdown Bars -->
+          <div class="card col-8">
+            <div class="card-header">
+              <h3 class="card-title">📈 Detailed Match Breakdown</h3>
+            </div>
+            
+            <div class="progress-group">
+              <div class="progress-label-row">
+                <span>Technical Skill Match</span>
+                <span id="barTechSkill-val">0%</span>
+              </div>
+              <div class="progress-track" id="barTechSkill">
+                <div class="progress-fill"></div>
+              </div>
+            </div>
+
+            <div class="progress-group">
+              <div class="progress-label-row">
+                <span>Experience Match</span>
+                <span id="barExperience-val">0%</span>
+              </div>
+              <div class="progress-track" id="barExperience">
+                <div class="progress-fill"></div>
+              </div>
+            </div>
+
+            <div class="progress-group">
+              <div class="progress-label-row">
+                <span>Project Match</span>
+                <span id="barProject-val">0%</span>
+              </div>
+              <div class="progress-track" id="barProject">
+                <div class="progress-fill"></div>
+              </div>
+            </div>
+
+            <div class="progress-group">
+              <div class="progress-label-row">
+                <span>Keyword Match</span>
+                <span id="barKeyword-val">0%</span>
+              </div>
+              <div class="progress-track" id="barKeyword">
+                <div class="progress-fill"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Matching vs Missing Skills -->
+          <div class="card col-6">
+            <div class="card-header">
+              <h3 class="card-title">✅ Matching Skills</h3>
+            </div>
+            <div id="jdMatchingSkills" class="badge-list"></div>
+          </div>
+
+          <div class="card col-6">
+            <div class="card-header">
+              <h3 class="card-title">❌ Missing Skills</h3>
+            </div>
+            <div id="jdMissingSkills" class="badge-list"></div>
+          </div>
+
+          <!-- Partial Matches -->
+          <div class="card col-6">
+            <div class="card-header">
+              <h3 class="card-title">🔀 Partial & Contextual Matches</h3>
+            </div>
+            <div id="jdPartialMatchesContainer"></div>
+          </div>
+
+          <!-- Critical Requirements -->
+          <div class="card col-6">
+            <div class="card-header">
+              <h3 class="card-title">📌 Critical JD Requirements</h3>
+            </div>
+            <ul id="jdCriticalReqsList" class="custom-list"></ul>
+          </div>
+
+          <!-- Resume Tailoring Improvements -->
+          <div class="card col-12">
+            <div class="card-header">
+              <h3 class="card-title">💡 Specific Resume Tailoring Suggestions</h3>
+            </div>
+            <ul id="jdImprovementsList" class="custom-list"></ul>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ==========================================================================
+       SECTION 4: RESUME IMPROVEMENTS TAB
+       ========================================================================== -->
+    <div id="tab-improvements" class="tab-content-section">
+      <div class="dashboard-grid">
+        
+        <!-- Summary Improvements -->
+        <div class="card col-6">
+          <div class="card-header">
+            <h3 class="card-title">✍️ Professional Summary Enhancements</h3>
+          </div>
+          <ul id="impSummaryList" class="custom-list">
+            <li class="text-muted">Analysis required</li>
+          </ul>
+        </div>
+
+        <!-- Skills to Add from Actual Experience -->
+        <div class="card col-6">
+          <div class="card-header">
+            <h3 class="card-title">💡 Add Unlisted Skills (Present in Experience)</h3>
+          </div>
+          <ul id="impSkillsToAddList" class="custom-list">
+            <li class="text-muted">Analysis required</li>
+          </ul>
+        </div>
+
+        <!-- Project Impact Rewrites -->
+        <div class="card col-12">
+          <div class="card-header">
+            <h3 class="card-title">🚀 Project Impact Bullet Rewrites (Quantified Data)</h3>
+          </div>
+          <div id="impProjectRewritesContainer">
+            <p class="empty-msg">Upload resume to view bullet point transformations.</p>
+          </div>
+        </div>
+
+        <!-- Technology Highlighting -->
+        <div class="card col-4">
+          <div class="card-header">
+            <h3 class="card-title">💻 Technology Highlighting</h3>
+          </div>
+          <ul id="impTechHighlightList" class="custom-list"></ul>
+        </div>
+
+        <!-- Measurable Achievements Advice -->
+        <div class="card col-4">
+          <div class="card-header">
+            <h3 class="card-title">📊 Quantifiable Metrics Advice</h3>
+          </div>
+          <ul id="impAchievementsAdviceList" class="custom-list"></ul>
+        </div>
+
+        <!-- ATS Keyword Alignment -->
+        <div class="card col-4">
+          <div class="card-header">
+            <h3 class="card-title">🎯 ATS Keyword Alignment</h3>
+          </div>
+          <ul id="impATSAlignmentList" class="custom-list"></ul>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ==========================================================================
+       SETTINGS MODAL
+       ========================================================================== -->
+  <div id="settingsModal" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>⚙️ OpenRouter API Settings</h3>
+        <button id="closeSettingsBtn" class="close-btn">&times;</button>
+      </div>
+
+      <div class="input-group">
+        <label class="input-label" for="apiKeyInput">OpenRouter API Key:</label>
+        <input type="password" id="apiKeyInput" class="form-control" placeholder="sk-or-v1-...">
+        <p class="text-muted mt-2" style="font-size: 0.8rem;">
+          Key is stored locally in your browser. If left empty, requests will attempt using the Vercel backend proxy.
+        </p>
+      </div>
+
+      <div class="input-group">
+        <label class="input-label" for="modelSelect">OpenRouter Model:</label>
+        <select id="modelSelect" class="form-control">
+          <option value="google/gemini-2.5-flash:free">Google Gemini 2.5 Flash (Free)</option>
+          <option value="anthropic/claude-3.5-haiku">Anthropic Claude 3.5 Haiku</option>
+          <option value="openai/gpt-4o-mini">OpenAI GPT-4o Mini</option>
+          <option value="deepseek/deepseek-r1:free">DeepSeek R1 (Free)</option>
+          <option value="meta-llama/llama-3.3-70b-instruct:free">Meta Llama 3.3 70B (Free)</option>
+        </select>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem;">
+        <button id="saveSettingsBtn" class="btn btn-primary">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXTRACTED TEXT MODAL -->
+  <div id="textModal" class="modal-overlay">
+    <div class="modal-content" style="max-width: 700px;">
+      <div class="modal-header">
+        <h3>📄 Extracted Resume Text</h3>
+        <button id="closeTextModalBtn" class="close-btn">&times;</button>
+      </div>
+      <div class="input-group">
+        <textarea id="extractedTextContent" class="form-control" style="min-height: 300px;" readonly></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOADING OVERLAY -->
+  <div id="loadingOverlay" class="loading-overlay">
+    <div class="spinner"></div>
+    <h3 id="loadingText" style="color: white;">Analyzing resume with OpenRouter AI...</h3>
+    <p style="color: var(--text-muted); margin-top: 0.5rem; font-size: 0.9rem;">Comparing context, skills, and experience</p>
+  </div>
+
+  <!-- TOAST NOTIFICATIONS CONTAINER -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- APPLICATION LOGIC -->
+  <script src="app.js"></script>
+</body>
+</html>
